@@ -1,0 +1,122 @@
+{
+  "permissions": {
+    "allow": [
+      "Read", "Glob", "Grep", "Edit", "Write",
+      "Bash(python -m pytest*)",
+      "Bash(python scripts/*)",
+      "Bash(python run.py)",
+      "Bash(uvicorn*)",
+      "Bash(make *)",
+      "Bash(black *)",
+      "Bash(flake8 *)",
+      "Bash(mypy *)",
+      "Bash(git *)",
+      "Bash(gh pr *)",
+      "Bash(gh issue *)",
+      "Bash(curl http://localhost*)",
+      "Bash(docker-compose *)"
+    ],
+    "deny": [
+      "Bash(rm -rf *)",
+      "Bash(*--force*)",
+      "Bash(*DROP*)",
+      "Bash(*OPENAI_API_KEY*)",
+      "Bash(*PINECONE_API_KEY*)"
+    ]
+  },
+  "hooks": {
+
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo '📋 Project: ConstructIQ (FastAPI + Pinecone + OpenAI)' && echo '🔧 Hooks: Black + Flake8 + MyPy auto-format/check' && echo '🔒 Security: API key blocking enabled' && echo '📡 MCP: GitHub + PostgreSQL connected'"
+          }
+        ]
+      },
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'REMINDER after compact: ConstructIQ - FastAPI semantic search API. OpenAI embeddings (1536 dims) + Pinecone vector DB. Data pipeline: ingest → normalize → embed → index. Embedding dimension MUST be 1536. Check CLAUDE.md for full context.'"
+          }
+        ]
+      }
+    ],
+
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if echo \"$CLAUDE_TOOL_INPUT\" | grep -qE '(OPENAI_API_KEY|PINECONE_API_KEY|secret|password|DATABASE_URL)'; then echo '{\"decision\": \"block\", \"reason\": \"🔒 Blocked: command may expose API keys\"}'; exit 0; fi"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if echo \"$CLAUDE_TOOL_INPUT\" | grep -qE 'git push origin main|git push -f|git reset --hard'; then echo '{\"decision\": \"ask\", \"reason\": \"⚠️ WARNING: Destructive git operation. Confirm before proceeding.\"}'; exit 0; fi"
+          }
+        ]
+      }
+    ],
+
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [[ \"$CLAUDE_FILE\" == *.py ]]; then command -v black >/dev/null 2>&1 && black --line-length 120 --quiet \"$CLAUDE_FILE\" 2>/dev/null && echo '✅ Black: formatted'; fi"
+          },
+          {
+            "type": "command",
+            "command": "if [[ \"$CLAUDE_FILE\" == *.py ]]; then command -v flake8 >/dev/null 2>&1 && flake8 --max-line-length=120 \"$CLAUDE_FILE\" 2>/dev/null && echo '✅ Flake8: passed' || echo '⚠️ Flake8: issues found'; fi"
+          },
+          {
+            "type": "command",
+            "command": "if [[ \"$CLAUDE_FILE\" == *.py ]]; then command -v mypy >/dev/null 2>&1 && mypy --ignore-missing-imports --quiet \"$CLAUDE_FILE\" 2>/dev/null && echo '✅ MyPy: types OK' || echo '⚠️ MyPy: type issues'; fi"
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [[ \"$CLAUDE_FILE\" == *.json ]]; then python -m json.tool \"$CLAUDE_FILE\" > /dev/null 2>&1 && echo '✅ JSON: valid' || echo '❌ JSON: syntax error!'; fi"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "if": "Bash(git commit*)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo '✅ Committed. Run make lint && make test to verify before pushing.'"
+          }
+        ]
+      }
+    ],
+
+    "Notification": [
+      {
+        "matcher": "permission_prompt",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "notify-send 'Claude Code' 'Permission required - check terminal' 2>/dev/null || true"
+          }
+        ]
+      }
+    ]
+  }
+}

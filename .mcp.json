@@ -1,0 +1,24 @@
+{
+  "mcp": [
+    {
+      "type": "stdio",
+      "name": "github",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-github"],
+      "env": {
+        "GITHUB_TOKEN": "$GITHUB_TOKEN"
+      },
+      "description": "GitHub: create PRs, list issues, check CI status, review code"
+    },
+    {
+      "type": "stdio",
+      "name": "postgres",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-postgres"],
+      "env": {
+        "DATABASE_URL": "$DATABASE_URL"
+      },
+      "description": "PostgreSQL: query permit data, check indexes, run analytics"
+    }
+  ]
+}
